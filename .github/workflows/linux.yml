@@ -1,0 +1,31 @@
+name: Linux
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/linux.yml
+      - linux/**
+      - Artwork/icon.png
+      - Installer/DownloadManager.xml
+      - Installer/Info/EpsilonPercent Example NoteFile.txt
+      - Overlay/DynamicText.cs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux build and desktop test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mono-devel libgdiplus xvfb xauth xdotool xclip desktop-file-utils fonts-dejavu-core
+      - name: Run Linux integration and desktop tests
+        run: make -C linux test test-desktop

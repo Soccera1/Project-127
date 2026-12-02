@@ -115,6 +115,8 @@ Pretty much built with straight C# visualized with WPF
 
 ### Installation
 
+Linux users can build and run the C# launcher directly with Mono WinForms. See [Linux setup and supported workflows](linux/README.md).
+
 * Grab the [latest Installer][installer-latest-url] from [the Installer folder][installer-folder-url]
 * Execute said Installer
 * Open Project 127

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Project 1.27
+Comment=Switch GTA V Legacy versions and manage speedrun saves
+Exec=project127
+TryExec=project127
+Icon=project127
+Terminal=false
+Categories=Game;
