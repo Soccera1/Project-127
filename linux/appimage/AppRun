@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+appdir=$(dirname "$(readlink -f "$0")")
+export PATH="$appdir/usr/bin:$PATH"
+export MONO_CFG_DIR="$appdir/etc"
+export MONO_GAC_PREFIX="$appdir/usr"
+exec "$appdir/usr/bin/project127" "$@"

@@ -4,6 +4,8 @@ The Linux launcher runs directly under Mono WinForms. GTA V Legacy runs through 
 
 ## Build and run
 
+Each branch push creates a GitHub release with an x86-64 AppImage named `Project127.latest.BRANCH.AppImage`. Characters such as slashes in branch names become hyphens in the filename. The AppImage bundles Mono WinForms. Give the downloaded file execute permission and run it, or add `--appimage-extract-and-run` on a system without FUSE.
+
 Install Mono with `mcs` and its WinForms libraries, `libgdiplus`, and GNU Make from your distribution. The desktop requires X11 or XWayland.
 
 From the repository root, run:

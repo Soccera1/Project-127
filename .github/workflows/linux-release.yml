@@ -1,0 +1,57 @@
+name: Linux AppImage release
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mono-devel libgdiplus patchelf file desktop-file-utils xvfb xauth xdotool fonts-dejavu-core
+      - name: Download AppImage tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.9.1 --repo AppImage/appimagetool \
+            --pattern appimagetool-x86_64.AppImage --dir "$RUNNER_TEMP"
+          gh release download 20251108 --repo AppImage/type2-runtime \
+            --pattern runtime-x86_64 --dir "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          sha256sum --check <<'CHECKSUMS'
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool-x86_64.AppImage
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime-x86_64
+          CHECKSUMS
+          chmod +x appimagetool-x86_64.AppImage
+      - name: Build and test the AppImage
+        run: |
+          branch=$(printf '%s' "$GITHUB_REF_NAME" | LC_ALL=C sed 's/[^a-zA-Z0-9._-]/-/g')
+          asset="Project127.latest.$branch.AppImage"
+          make -C linux test
+          bash linux/appimage/build.sh "$RUNNER_TEMP/appimagetool-x86_64.AppImage" \
+            "$RUNNER_TEMP/runtime-x86_64" "$RUNNER_TEMP/$asset"
+          xvfb-run -a bash linux/appimage/smoke.sh "$RUNNER_TEMP/$asset"
+          printf 'asset=%s\ntag=linux-%s-%s\n' "$asset" "$branch" "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+      - name: Publish the branch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "Project 1.27 Linux ($GITHUB_REF_NAME)" \
+              --notes "Linux x86-64 AppImage built from $GITHUB_SHA." --latest=false
+          fi

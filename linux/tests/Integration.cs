@@ -369,7 +369,9 @@ namespace Project127.Linux.Tests
                 unrelated = Process.Start(otherInfo);
                 Check(SpinWait.SpinUntil(() => GameProcesses.IsRunning(otherGame, otherPrefix, gameOnly: true),
                     TimeSpan.FromSeconds(2)), "The other fixture game did not appear");
-                Check(!GameProcesses.IsRunning(game, prefix), "An unrelated game blocked the selected installation");
+                // The process name can appear before Linux exposes its executable mapping and environment.
+                Check(SpinWait.SpinUntil(() => !GameProcesses.IsRunning(game, prefix), TimeSpan.FromSeconds(2)),
+                    "An unrelated game blocked the selected installation");
                 Check(GameProcesses.IsRunning(otherGame, prefix), "A different prefix hid a shared game directory");
                 Check(GameProcesses.IsRunning(game, otherPrefix), "A different game directory hid a shared prefix");
 
