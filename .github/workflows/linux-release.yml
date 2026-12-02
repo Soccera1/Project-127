@@ -42,16 +42,18 @@ jobs:
           make -C linux test
           bash linux/appimage/build.sh "$RUNNER_TEMP/appimagetool-x86_64.AppImage" \
             "$RUNNER_TEMP/runtime-x86_64" "$RUNNER_TEMP/$asset"
-          xvfb-run -a bash linux/appimage/smoke.sh "$RUNNER_TEMP/$asset"
+          xvfb-run -a bash linux/appimage/smoke.sh "$RUNNER_TEMP/$asset" "$(git rev-parse --short HEAD)"
+          (cd "$RUNNER_TEMP" && sha512sum --check -- "$asset.sha512")
           printf 'asset=%s\ntag=linux-%s-%s\n' "$asset" "$branch" "$GITHUB_RUN_ID" >> "$GITHUB_ENV"
       - name: Publish the branch release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          assets=("$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$asset.sha512")
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$tag" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY" \
+            gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" --title "Project 1.27 Linux ($GITHUB_REF_NAME)" \
               --notes "Linux x86-64 AppImage built from $GITHUB_SHA." --latest=false
           fi

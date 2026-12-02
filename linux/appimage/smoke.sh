@@ -2,6 +2,7 @@
 set -euo pipefail
 
 image=$(realpath "$1")
+version=$2
 fixture=$(mktemp -d)
 pid=
 cleanup() {
@@ -21,6 +22,7 @@ printf '<settings><game>%s</game></settings>\n' "$fixture/game" > "$XDG_CONFIG_H
 cd "$fixture"
 APPIMAGE_EXTRACT_AND_RUN=1 "$image" status | grep -Fx 'GTA V Legacy detected'
 "$image" --appimage-extract >/dev/null
+grep -Fx "X-AppImage-Version=$version" "$fixture/squashfs-root/project127.desktop"
 launcher="$fixture/squashfs-root/AppRun"
 "$launcher" &
 pid=$!

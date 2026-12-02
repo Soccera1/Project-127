@@ -13,12 +13,15 @@ builder=$(realpath "$1")
 runtime=$(realpath "$2")
 output=$(realpath -m "$3")
 repository=$(cd "$(dirname "$0")/../.." && pwd)
+version=$(git -C "$repository" rev-parse --short HEAD)
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 
 appdir="$stage/Project127.AppDir"
 bundle="$appdir/usr/lib/project127-runtime"
 make -C "$repository/linux" install PREFIX=/usr DESTDIR="$appdir"
+desktop-file-edit --set-key=X-AppImage-Version --set-value="$version" \
+    "$appdir/usr/share/applications/project127.desktop"
 install -Dm755 "$repository/linux/appimage/AppRun" "$appdir/AppRun"
 ln -s usr/share/applications/project127.desktop "$appdir/project127.desktop"
 ln -s usr/share/icons/hicolor/512x512/apps/project127.png "$appdir/project127.png"
@@ -71,4 +74,10 @@ done < <(awk '$2 == "=>" && $3 ~ /^\// { print $1, $3 }' <<< "$dependencies")
 patchelf --force-rpath --set-rpath "\$ORIGIN/../lib/project127-runtime" "$appdir/usr/bin/mono"
 find "$bundle" -type f -exec patchelf --force-rpath --set-rpath "\$ORIGIN" {} \;
 install -Dm644 "$repository/LICENSE" "$appdir/usr/share/doc/project127/LICENSE"
-env ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$builder" --runtime-file "$runtime" "$appdir" "$output"
+env ARCH=x86_64 VERSION="$version" APPIMAGE_EXTRACT_AND_RUN=1 \
+    "$builder" --runtime-file "$runtime" "$appdir" "$output"
+(
+    cd "$(dirname "$output")"
+    asset=$(basename "$output")
+    sha512sum -- "$asset" > "$asset.sha512"
+)
